@@ -9,7 +9,7 @@ using Rift;
 class PackageTests {
     static int count;
     static void Check(bool ok,string label){if(!ok)throw new Exception("FAIL "+label);count++;}
-    static void Main(string[] args){
+    [STAThread] static void Main(string[] args){
         string source=Path.GetFullPath(args[0]);
         string dir=Path.GetFullPath(args[1]);
         if(Directory.Exists(dir))throw new Exception("Use a new scratch directory");
@@ -91,6 +91,7 @@ class PackageTests {
             l.Consider(new Rect(-1010+460*dpi,30+412*dpi,724*dpi,43*dpi));l.Place();
             Check(l.Home&&l.Band.Top>=48*dpi&&l.Band.Bottom<l.Editor.Top-65*dpi,"home at scale "+dpi);
         }
-        Console.WriteLine("Passed "+count+" package and layout assertions");
+        Frames.Run(source,Check);
+        Console.WriteLine("Passed "+count+" package, layout and rendering assertions");
     }
 }
