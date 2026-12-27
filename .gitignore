@@ -1,0 +1,11 @@
+/build/
+/out/
+*.tmp
+*.log
+*.user
+*.cache
+*.pdb
+*.lnk
+.vs/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,57 @@
+{
+  "id": "rift-orbit",
+  "label": "Rift · 星轨",
+  "mode": "dark",
+  "seeds": {
+    "background": "#100e21",
+    "foreground": "#f1edff",
+    "primary": "#cca9ff",
+    "primaryForeground": "#211035",
+    "codeForeground": "#e1deff",
+    "sidebar": "#141128",
+    "card": "#211d39",
+    "homeGlow": "#b46cff28",
+    "border": "#b3abf031",
+    "cardBorder": "#c8b5ff52",
+    "link": "#8bd9ff",
+    "success": "#72e6c4",
+    "warning": "#ffd087",
+    "error": "#ff8aac",
+    "sidebarStrong": "#0e0c1d",
+    "cardStrong": "#282342",
+    "borderStrong": "#c0b1ff60",
+    "cardBorderStrong": "#cbb8ff7a"
+  },
+  "syntax": {
+    "comment": "#a39dca",
+    "punctuation": "#d5cafa",
+    "property": "#a7d8ff",
+    "deleted": "#ff8aac",
+    "inserted": "#72e6c4",
+    "tag": "#ff9fcf",
+    "constant": "#ffd28a",
+    "number": "#ffc69a",
+    "string": "#9deacc",
+    "attrName": "#ffbd95",
+    "builtin": "#96d9ff",
+    "operator": "#f4aaff",
+    "variable": "#e4dcff",
+    "attrValue": "#a7e9cc",
+    "keyword": "#d1a8ff",
+    "function": "#91dbff",
+    "className": "#ffdb90",
+    "regex": "#ed9dc8"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/home.svg",
+      "rendering": "auto",
+      "opacity": 1
+    },
+    "chat": {
+      "src": "assets/chat.svg",
+      "rendering": "auto",
+      "opacity": 0.72
+    }
+  }
+}
