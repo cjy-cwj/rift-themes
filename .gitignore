@@ -6,6 +6,7 @@
 *.cache
 *.pdb
 *.lnk
+*.rift
 .vs/
 .DS_Store
 Thumbs.db

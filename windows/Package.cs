@@ -11,7 +11,7 @@ namespace Rift {
         internal static readonly Encoding Utf8=new UTF8Encoding(false,true);
         internal const string TideName="dsh-rift-tide", OrbitName="rift-orbit";
         internal const string Signature="rift-themes/cjy-cwj/v1";
-        internal static readonly string[] ArtFiles={"frost.png","glacier.jpg","tide.png","reef.jpg","nova.png","orbit.jpg"};
+        internal static readonly string[] ArtFiles={"frost.png","glacier.jpg","snowday.jpg","moonrise.jpg","tide.png","reef.jpg","nova.png","orbit.jpg"};
         static readonly string[] StarFiles={"plugin.json","themes/orbit.json","assets/home.svg","assets/chat.svg"};
         static readonly string[] SeaFiles={"package.json","index.js","cordis.patch.yml","client.js"};
         internal readonly string Data, Codex, Profile, Plugins, Source;

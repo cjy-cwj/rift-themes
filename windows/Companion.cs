@@ -12,6 +12,9 @@ using Forms=System.Windows.Forms;
 namespace Rift {
     internal sealed class Layer : FrameworkElement {
         internal Art Scene;
+        internal WinterScene Winter;
+        internal HomeStyle Design;
+        internal bool Pinned;
         internal Action Rendered;
         internal bool InIntro;
         internal double T, Motion, X, Y, Alpha=1;
@@ -24,9 +27,8 @@ namespace Rift {
                 if(Rendered!=null)Rendered();
                 return;
             }
-            double size=Math.Min(Math.Min(w*.48,h*.87),356);
             dc.PushOpacity(Alpha);
-            Cinema.World(dc,Scene,new Rect(0,0,w,h),T,size,w*.5,h*.498,Motion,X,Y,true);
+            if(Winter!=null&&Design!=null)Winter.Draw(dc,Design,new Rect(0,0,w,h),T,Motion,X,Y,Pinned);
             dc.Pop();
         }
     }
@@ -78,9 +80,15 @@ namespace Rift {
         internal static readonly string Base=Path.GetDirectoryName(Root.TrimEnd(Path.DirectorySeparatorChar));
         internal static readonly string Prefs=Path.Combine(Base,"motion.txt");
         internal static readonly string Flag=Path.Combine(Base,"live.txt");
+        internal static readonly string StyleFile=Path.Combine(Base,HomeStyle.LocalFile);
         internal readonly Art[] Themes=new Art[3];
+        internal HomeStyle Design=new HomeStyle();
+        internal bool Recovery;
+        WinterScene winter;
+        internal WinterScene Winter {get{return winter??(winter=new WinterScene(ReadArt(Host.Frost),Media));}}
         internal readonly Playback Stats;
         internal bool Motion=true, Opening=true, Pinned=false, Home=true;
+        internal bool Closing;
         internal bool[] Active={true,true,true};
         internal bool Reduce {get{return !Motion||!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast;}}
         internal Host Current=Host.None;
@@ -106,6 +114,8 @@ namespace Rift {
             initialPattern=File.Exists(Flag)?File.ReadAllText(Flag):"111";
             for(int i=0;i<3;i++)Active[i]=initialPattern.Length>i&&initialPattern[i]=='1';
             Read();
+            try{if(File.Exists(StyleFile))Design=HomeStyle.Load(StyleFile);}
+            catch(Exception){Recovery=true;}
             glass=new Surface();
             Stats=new Playback(diagnostics);
             Stats.Trace("enabled="+initialPattern+" opening="+Opening+" reduce="+Reduce);
@@ -149,6 +159,12 @@ namespace Rift {
             if(room!=null)room.Sync();
             BuildMenu();Tick();
         }
+        internal void Apply(HomeStyle next){
+            next.Save(StyleFile,false);
+            Design=next.Copy();Recovery=false;
+            Home=true;Pinned=false;
+            Save();
+        }
         static Forms.ToolStripMenuItem Option(string label,bool check,Action action){
             var item=new Forms.ToolStripMenuItem(label);item.Checked=check;
             item.Click+=delegate{action();};return item;
@@ -157,6 +173,7 @@ namespace Rift {
             var old=tray.ContextMenuStrip;
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add("Rift Themes · 主题与预览",null,delegate{Preview(Host.Frost,false);});
+            menu.Items.Add("自定义 Codex 主页…",null,delegate{Preview(Host.Frost,false);});
             menu.Items.Add(new Forms.ToolStripSeparator());
             foreach(Host a in new[]{Host.Frost,Host.Tide,Host.Orbit}){
                 Host copy=a;
@@ -165,12 +182,15 @@ namespace Rift {
             }
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(Option("窗口打开时播放",Opening,delegate{Opening=!Opening;Save();}));
-            menu.Items.Add(Option("Codex 主页插画",Home,delegate{Home=!Home;Save();}));
-            menu.Items.Add(Option("固定小龙娘到 Codex 右上角",Pinned,delegate{Pinned=!Pinned;Home=true;Save();}));
+            menu.Items.Add(Option("Codex 主页插画",Home,delegate{Home=!Home;if(!Home)Pinned=false;Save();}));
+            menu.Items.Add(Option("把角色固定在 Codex 右上角",Pinned,delegate{Pinned=!Pinned;Home=true;Save();}));
             menu.Items.Add(Option("静态模式（Windows 特效）",!Motion,delegate{Motion=!Motion;Save();}));
             menu.Items.Add(Option("登录时启动",Setup.AutoStarts(),delegate{Setup.SetAuto(!Setup.AutoStarts());BuildMenu();}));
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("退出 Windows 特效",null,delegate{Application.Current.Shutdown();});
+            menu.Items.Add("退出 Windows 特效",null,delegate{
+                if(room!=null){room.Close();if(room!=null)return;}
+                Closing=true;Application.Current.Shutdown();
+            });
             tray.ContextMenuStrip=menu;
             if(old!=null) Application.Current.Dispatcher.BeginInvoke(new Action(old.Dispose),DispatcherPriority.Background);
         }
@@ -191,11 +211,15 @@ namespace Rift {
         void BeginArt(Rect target,bool intro) {
             if(!intro && glass.Frame.InIntro)Stats.Finish(Now-zero>=Cinema.Duration);
             glass.Frame.Scene=ReadArt(Current);
+            if(!intro) {
+                glass.Frame.Design=Design;glass.Frame.Winter=Winter;
+                glass.Frame.Pinned=Pinned;
+            }
             glass.Frame.InIntro=intro;
             if(!glass.IsVisible)appear=Now;
             glass.Place(target);
             if(!rendering){rendering=true;CompositionTarget.Rendering+=Frame;lastFrame=-1;}
-            if(Reduce&&!intro) {
+            if((Reduce||Design.Still)&&!intro) {
                 if(!staticReady) {PaintFrame();staticReady=true;}
                 CompositionTarget.Rendering-=Frame;rendering=false;
             } else staticReady=false;
@@ -211,7 +235,8 @@ namespace Rift {
                 dispatcher.BeginInvoke(new Action(delegate{
                     measuring=false;
                     if(closed || foreground!=h || Current!=Host.Frost)return;
-                    layout=next;staticReady=false;
+                    if(next==null||layout==null||layout.Band!=next.Band)staticReady=false;
+                    layout=next;
                     measureAt=Now+((next!=null&&next.Home)?.49:1.08);
                     try{Tick();}catch(Exception){Drop();}
                 }));
@@ -257,7 +282,7 @@ namespace Rift {
             Rect rect=Native.Bounds(h);
             if(Current==Host.Frost&&Home&&!Pinned&&!SystemParameters.HighContrast)Refresh(h);
             if(OpeningNow){BeginArt(rect,true);return;}
-            if(Current!=Host.Frost||!Home||SystemParameters.HighContrast){Drop();return;}
+            if(Current!=Host.Frost||!Home||SystemParameters.HighContrast||(Pinned&&Design.Hero==Figure.None)){Drop();return;}
             if(Pinned) {
                 double size=Math.Min(rect.Width*.18,159*Native.Scale(h));
                 BeginArt(new Rect(rect.Right-size*1.56,rect.Top+58*Native.Scale(h),size*1.53,size),false);
@@ -282,7 +307,7 @@ namespace Rift {
             double elapsed=Now;
             frame.T=frame.InIntro?elapsed-zero:Reduce?0:elapsed;
             frame.Motion=Reduce?0:1;
-            frame.Alpha=Reduce?1:Paint.Ease((elapsed-appear)/.36);
+            frame.Alpha=Reduce||Design.Still?1:Paint.Ease((elapsed-appear)/.36);
             if(!frame.InIntro&&!Reduce) {
                 Native.XY pos;
                 if(Native.GetCursorPos(out pos)) {

@@ -9,7 +9,15 @@ using Rift;
 class PackageTests {
     static int count;
     static void Check(bool ok,string label){if(!ok)throw new Exception("FAIL "+label);count++;}
-    [STAThread] static void Main(string[] args){
+    [STAThread] static int Main(string[] args){
+        try{Run(args);return 0;}
+        catch(Exception ex){
+            Console.Error.WriteLine(ex.GetType().FullName+" "+ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+            return 1;
+        }
+    }
+    static void Run(string[] args){
         string source=Path.GetFullPath(args[0]);
         string dir=Path.GetFullPath(args[1]);
         if(Directory.Exists(dir))throw new Exception("Use a new scratch directory");
@@ -19,26 +27,26 @@ class PackageTests {
             "", "[desktop]", "agent = 'one'\n", "mode=\"x\"",
             "[desktop]\r\nfollowUpQueueMode = \"queue\"\r\n[windows]\r\nitem = 1\r\n",
             "[desktop] # settings\nappearanceTheme = \"light\"\nother = false\n[section]\nkey = true\n",
-            "[desktop]\nappearanceDarkChromeTheme = { fonts = { ui = \"Inter\", code = \"Fira Code\" }, opaqueWindows = false }\nappearanceTheme=\"system\"\n[[other]]\npath='repo'\n",
+            "[desktop]\nappearanceLightChromeTheme = { fonts = { ui = \"Inter\", code = \"Fira Code\" }, opaqueWindows = false }\nappearanceTheme=\"system\"\n[[other]]\npath='repo'\n",
             "[desktop]\nappearanceTheme=\"system\""
         }) {
             Package.Write(kit.CodexFile,example);
             kit.Frost();string first=Package.Read(kit.CodexFile);
-            Check(first.Contains("appearanceTheme = \"dark\"")&&first.Contains("#081326"),"colour");
+            Check(first.Contains("appearanceTheme = \"light\"")&&first.Contains("#F3FAFF"),"colour");
             if(example.Contains("Inter"))Check(first.Contains("Inter"),"font preservation");
             kit.Frost();Check(first==Package.Read(kit.CodexFile),"Codex reinstall");
             kit.RestoreFrost();Check(Package.Read(kit.CodexFile)==example,"Codex round trip");
         }
-        const string tables="[desktop.appearanceDarkChromeTheme ]\naccent = \"#78DFFF\"\naccentSource = \"custom\"\ncontrast = 60\nink = \"#E5F4FF\"\nopaqueWindows = true\nsurface = \"#081326\"\n\n[desktop.appearanceDarkChromeTheme.fonts]\ncode = \"\"\nui = \"\"\n\n[desktop.appearanceDarkChromeTheme.semanticColors]\ndiffAdded = \"#64E7C4\"\ndiffRemoved = \"#FF8BAA\"\nskill = \"#AEADFF\"\n";
+        const string tables="[desktop.appearanceLightChromeTheme ]\naccent = \"#1476CE\"\naccentSource = \"custom\"\ncontrast = 45\nink = \"#142F50\"\nopaqueWindows = true\nsurface = \"#F3FAFF\"\n\n[desktop.appearanceLightChromeTheme.fonts]\ncode = \"\"\nui = \"\"\n\n[desktop.appearanceLightChromeTheme.semanticColors]\ndiffAdded = \"#067965\"\ndiffRemoved = \"#BD3959\"\nskill = \"#5157B8\"\n";
         const string tail="[projects.example]\nkey = 17\n";
-        string custom=tables.Replace("#081326","#112233").Replace("contrast = 60","contrast = 40");
-        foreach(string initial in new[]{"[desktop]\n", "[desktop]\nappearanceTheme = \"light\"\n"+custom, "[desktop]\nappearanceDarkChromeTheme = { opaqueWindows = false }\n"}){
+        string custom=tables.Replace("#F3FAFF","#112233").Replace("contrast = 45","contrast = 40");
+        foreach(string initial in new[]{"[desktop]\n", "[desktop]\nappearanceTheme = \"light\"\n"+custom, "[desktop]\nappearanceLightChromeTheme = { opaqueWindows = false }\n"}){
             foreach(string eol in new[]{"\n","\r\n"}){
                 string start=(initial+tail).Replace("\n",eol);
                 Package.Write(kit.CodexFile,start);kit.Frost();
                 string active=Package.Read(kit.CodexFile);kit.Frost();
                 Check(Package.Read(kit.CodexFile)==active,"inline repeat");
-                string canonical=("[desktop]\nappearanceTheme = \"dark\"\n"+tables+tail).Replace("\n",eol);
+                string canonical=("[desktop]\nappearanceTheme = \"light\"\n"+tables+tail).Replace("\n",eol);
                 Package.Write(kit.CodexFile,canonical);
                 kit.Frost();
                 Check(Package.Read(kit.CodexFile)==canonical,"app canonicalization");
@@ -47,20 +55,41 @@ class PackageTests {
             }
         }
         Package.Write(kit.CodexFile,"[desktop]\n");kit.Frost();
-        string migrated=Path.Combine(kit.State,"codex.txt");
-        Package.Write(migrated,Package.Read(migrated).Replace("contrast = 60","contrast = 57"));
-        Package.Write(kit.CodexFile,"[desktop]\nappearanceTheme = \"dark\"\n"+tables);
+        string migrated=Path.Combine(kit.State,"codex-light.txt");
+        string current=Package.Read(migrated);
+        Package.Write(migrated,current.Replace("contrast = 45","contrast = 60"));
+        Package.Write(kit.CodexFile,Package.Read(kit.CodexFile).Replace("contrast = 45","contrast = 60"));
+        kit.Frost();
+        Check(Package.Read(migrated)==current&&Package.Read(kit.CodexFile).Contains("contrast = 45"),"migrate inline light contrast");
+        Package.Write(migrated,current.Replace("contrast = 45","contrast = 60"));
+        Package.Write(kit.CodexFile,"[desktop]\nappearanceTheme = \"light\"\n"+tables);
         kit.Frost();kit.RestoreFrost();
-        Check(Package.Read(kit.CodexFile)=="[desktop]\n","restore old normalized contrast");
+        Check(Package.Read(kit.CodexFile)=="[desktop]\n","restore normalized light contrast");
         Package.Write(kit.CodexFile,"[desktop]\n");kit.Frost();
-        Package.Write(kit.CodexFile,"[desktop]\nappearanceTheme = \"dark\"\n"+custom);
+        Package.Write(kit.CodexFile,"[desktop]\nappearanceTheme = \"light\"\n"+custom);
         kit.RestoreFrost();
         Check(Package.Read(kit.CodexFile)=="[desktop]\n"+custom,"keep later table edits");
         Package.Write(kit.CodexFile,"[desktop]\nmode=\"x\"\n");
         kit.Frost();
-        Package.Write(kit.CodexFile,Package.Read(kit.CodexFile).Replace("\"dark\"","\"light\"")+"\n[more]\na=2\n");
+        Package.Write(kit.CodexFile,Package.Read(kit.CodexFile).Replace("\"light\"","\"dark\"")+"\n[more]\na=2\n");
         kit.RestoreFrost();
-        Check(Package.Read(kit.CodexFile).Contains("\"light\"")&&Package.Read(kit.CodexFile).Contains("a=2"),"later edits");
+        Check(Package.Read(kit.CodexFile).Contains("\"dark\"")&&Package.Read(kit.CodexFile).Contains("a=2"),"later edits");
+        string oldState=Path.Combine(kit.State,"codex.txt");
+        string legacy=tables.Replace("appearanceLightChromeTheme","appearanceDarkChromeTheme").Replace("contrast = 45","contrast = 60")
+            .Replace("#1476CE","#78DFFF").Replace("#142F50","#E5F4FF").Replace("#F3FAFF","#081326")
+            .Replace("#067965","#64E7C4").Replace("#BD3959","#FF8BAA").Replace("#5157B8","#AEADFF");
+        string oldLine="appearanceDarkChromeTheme = { accent = \"#78DFFF\", accentSource = \"custom\", contrast = 57, fonts = { code = \"\", ui = \"\" }, ink = \"#E5F4FF\", opaqueWindows = true, semanticColors = { diffAdded = \"#64E7C4\", diffRemoved = \"#FF8BAA\", skill = \"#AEADFF\" }, surface = \"#081326\" }";
+        string oldData="0110\n\n\nappearanceTheme = \"dark\"\n"+oldLine;
+        foreach(bool change in new[]{false,true}){
+            Package.Write(oldState,oldData);
+            Package.Write(kit.CodexFile,"[desktop]\nappearanceTheme = \"dark\"\n"+legacy+tail);
+            kit.Frost();kit.Frost();
+            string next=Package.Read(kit.CodexFile);
+            Check(next.Contains("#F3FAFF")&&next.Contains(legacy)&&next.Contains(tail)&&Package.Read(oldState)==oldData,"preserve 1.0 backup during upgrade");
+            Package.Write(kit.CodexFile,"[desktop]\nappearanceTheme = \""+(change?"dark":"light")+"\"\n"+legacy+tables+tail);
+            kit.RestoreFrost();
+            Check(Package.Read(kit.CodexFile)=="[desktop]\n"+(change?"appearanceTheme = \"dark\"\n":"")+tail,"1.0 normalized downgrade, manual change="+change);
+        }
         Package.Write(Path.Combine(kit.Profile,"package.json"),"{}");
         foreach(string example in new string[]{"", "[]\n", "- id: demo", "- id: sample\r\n  name: demo\r\n"}) {
             Package.Write(kit.PatchFile,example);kit.Tide();kit.Tide();
@@ -92,6 +121,7 @@ class PackageTests {
             Check(l.Home&&l.Band.Top>=48*dpi&&l.Band.Bottom<l.Editor.Top-65*dpi,"home at scale "+dpi);
         }
         Frames.Run(source,Check);
+        StudioTests.Run(source,dir,Check);
         Console.WriteLine("Passed "+count+" package, layout and rendering assertions");
     }
 }

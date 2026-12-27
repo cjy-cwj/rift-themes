@@ -26,7 +26,7 @@ namespace Rift {
             Dark=Paint.Hex(new []{"081326","041b2b","140f28"}[index]);
             Aspect=(double)Actor.PixelWidth/Actor.PixelHeight;
         }
-        static BitmapSource Image(string file) {
+        internal static BitmapSource Image(string file) {
             BitmapImage b=new BitmapImage();
             using(FileStream f=File.OpenRead(file)) {
                 b.BeginInit(); b.CacheOption=BitmapCacheOption.OnLoad;

@@ -12,8 +12,8 @@ using System.Windows.Threading;
 [assembly: AssemblyTitle("Rift Themes")]
 [assembly: AssemblyCompany("cjy-cwj")]
 [assembly: AssemblyProduct("Rift Themes")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Rift {
     internal static class Setup {
@@ -133,7 +133,7 @@ namespace Rift {
                         using(var companion=new Companion(!args.Contains("--tray"),args.Contains("--diagnostics"))) {
                             var events=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(230)};
                             events.Tick+=delegate {
-                                if(stop.WaitOne(0)){events.Stop();app.Shutdown();return;}
+                                if(stop.WaitOne(0)){events.Stop();companion.Closing=true;app.Shutdown();return;}
                                 if(show.WaitOne(0))companion.Preview(Host.Frost,true);
                             };
                             app.Exit+=delegate{events.Stop();companion.Dispose();};

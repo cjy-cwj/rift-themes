@@ -65,7 +65,7 @@ namespace Rift {
             d.DrawGeometry(Paint.Brush(Lash[id]),null,Paint.Shape(Eyes[id][1]));
             d.Pop();d.Pop();d.Pop();
         }
-        internal static void Draw(DrawingContext d,Art art,double x,double y,double height,double time,double intensity,double pointerX=0,double pointerY=0) {
+        internal static void Draw(DrawingContext d,Art art,double x,double y,double height,double time,double intensity,double pointerX=0,double pointerY=0,bool satellites=true,bool sparkle=true) {
             int i=(int)art.Host;
             double beat=time*(i==1?1.64:1.37);
             double bob=Math.Sin(beat)*.022*height*intensity;
@@ -73,16 +73,24 @@ namespace Rift {
             double w=height*art.Aspect, scale=w/BaseWidth[i];
             x+=pointerX*height*.042*intensity;
             y+=bob+pointerY*height*.022*intensity;
-            Paint.Bloom(d,x,y-height*.07,w*.87,height*.78,art.Glow,.48);
-            Paint.Bloom(d,x,y+height*.29,w*.56,height*.13,art.Accent,.19);
+            if(sparkle){
+                Paint.Bloom(d,x,y-height*.07,w*.87,height*.78,art.Glow,.48);
+                Paint.Bloom(d,x,y+height*.29,w*.56,height*.13,art.Accent,.19);
+            }
             d.PushTransform(new TranslateTransform(x,y));
             // Separate orbital paths in front of and behind the sprite.
-            Satellites(d,art,time,height,false);
+            if(satellites)Satellites(d,art,time,height,false);
             d.PushTransform(new RotateTransform(angle));
             d.PushTransform(new TranslateTransform(-w*.5,-height*.5));
             d.PushTransform(new ScaleTransform(scale,scale));
             Illustration(d,art,time,intensity);
             if(intensity>.01)Lids(d,art,time);
+            if(sparkle)Glimmer(d,art,time,i);
+            d.Pop();d.Pop();d.Pop();
+            if(satellites)Satellites(d,art,time,height,true);
+            d.Pop();
+        }
+        static void Glimmer(DrawingContext d,Art art,double time,int i) {
             double pulse=Math.Pow(.5+.5*Math.Cos(time*2.36+.2),3);
             Point p=Stars[i];
             Color c=i==2?Paint.Hex("ffb950"):art.Accent;
@@ -110,9 +118,6 @@ namespace Rift {
                     Paint.Star(d,mote,5+f*11,Paint.Hex("ffcc73"),.9*Math.Sin(f*Math.PI),time*40);
                 }
             }
-            d.Pop();d.Pop();d.Pop();
-            Satellites(d,art,time,height,true);
-            d.Pop();
         }
         static void Satellites(DrawingContext d,Art art,double t,double h,bool front) {
             double radius=h*(art.Host==Host.Tide?.89:.61);

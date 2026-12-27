@@ -2,13 +2,13 @@
 
 ![霜隙、潮汐和星轨三款动态桌面主题](docs/preview.jpg)
 
-**[下载 Windows 版](https://github.com/cjy-cwj/rift-themes/archive/refs/heads/main.zip)**　·　[看 13 秒动效预览](docs/motion.webp)　·　[安装与还原](#安装与还原)　·　[开发说明](#开发说明)
+**[下载 Windows 版](https://github.com/cjy-cwj/rift-themes/archive/refs/heads/main.zip)**　·　[装扮 Codex 主页](#codex-主页装扮)　·　[看三款开场](docs/motion.webp)　·　[安装与还原](#安装与还原)　·　[开发说明](#开发说明)
 
 给 Codex、DeepSeek Harness 和 Antigravity 做的三款非官方 Windows 桌面主题。开场持续约 1.88 秒，直接从原来的应用图标启动即可。进入会话后，主视觉会让出阅读区。
 
 | 客户端 | 主页 | 开场 |
 | --- | --- | --- |
-| **Codex · 霜隙** | 极光、雪山与银发龙娘。冰晶随光线闪烁，龙尾摆动，角色会对指针位置做出反应。 | 一道斜切撕开冰面，碎片向两侧旋出。 |
+| **Codex · 霜隙** | 雪白冰蓝底色、冰宫和银发龙娘。自定义背景、角色、GIF 与八项动态效果。 | 一道斜切撕开冰面，碎片向两侧旋出。 |
 | **DeepSeek Harness · 潮汐** | 蓝发女孩骑着大肥鱼，鲸尾摆动，气泡与鱼群穿过沉水遗迹。 | 三层浪峰向上退去，露出深海。 |
 | **Antigravity · 星轨** | 异色瞳哈吉米坐在月牙上，背后是观星台、流星与旋转的星环。 | 星门从中心展开，金色轨迹绕过画面。 |
 
@@ -20,6 +20,27 @@
 预览由同一套 Windows 绘制代码导出。实际使用时，开场最后会淡出到对应客户端。
 </details>
 
+## Codex 主页装扮
+
+[![Rift Themes 主页装扮面板，晴雪之境和八个可叠加的效果](docs/studio.png)](docs/studio.webp)
+
+[看 13 秒装扮演示](docs/studio.webp)　·　[查看高清面板](docs/studio.png)
+
+打开 **开始菜单 → Rift Themes → Codex**，或右键托盘图标选择 **自定义 Codex 主页**。面板上方是实时预览。点击 **应用到主页** 或按 **Ctrl + S** 保存。更换插画和特效不需要重启。初次安装或从 1.0 升级后，原生界面的新底色可能需要完整退出并重新打开 Codex 才可见。
+
+| 想要的效果 | 在面板里这样做 |
+| --- | --- |
+| 雪白冰蓝 | 选「晴雪之境」和「冰晶龙娘」。想再白一些就调低「背景浓度」，或选「纯色」。 |
+| 自己的壁纸和角色 | 分别点「导入背景」和「导入角色」。也可以先选「移动背景」或「移动角色」，把文件拖到预览上。透明 PNG 和 GIF 适合做角色。 |
+| 调位置和大小 | 拖动选中的图层，用滚轮缩放。背景放大后可以重新取景。「完整显示」保留整张图。「复位」把当前图层恢复到初始构图。 |
+| 混搭特效 | 飘雪、冰晶、星环、流星、极光、涟漪、浮动和跟随可分别开关。试试「月夜冰宫」加「轻雪」，或者隐藏角色，只保留背景和飘雪。 |
+| 停住画面 | 「全关」关闭附加特效。把「动效速度」调到 0 还能暂停导入的 GIF。右上角偏好设置能单独关闭开场。 |
+| 切换多套方案 | 用「导出方案」保存为 `.rift`，再用「导入方案」或拖入预览区打开。导入后仍可调整，点击应用才会改变主页。 |
+
+在预览区点一下后，可以用方向键微调，按住 Shift 增大步长。加减号调整缩放，Home 复位当前图层。「撤销修改」或 Ctrl + Z 回到上次应用的整套方案。「恢复默认」再应用会清除当前方案内缓存的自定义图，原文件不变。
+
+**图片与隐私**　推荐 PNG、JPG 和 GIF。单个文件最大 48 MB，静态图最多 6400 万像素。GIF 最多 240 帧，过大的动图会缩小或提示换用较小文件。WebP 取决于 Windows 图像解码器，动图请用 GIF。程序只保存解码后的图片与设置，不记录原路径和照片 EXIF。已应用的方案保存在 `%LOCALAPPDATA%\RiftThemes\home.rift`，源图移动后仍可使用。卸载会保留这个文件，方便重装。导出的方案**包含正在使用的自定义图片**，分享前请检查画面。
+
 ## 安装与还原
 
 适用 Windows 10 / 11 x64，需 .NET Framework 4.8。普通用户即可安装。构建使用系统 C# 编译器，无需单独安装 Visual Studio、Node.js 或 FFmpeg。
@@ -28,7 +49,7 @@
 2. 下载并**完整解压 ZIP**，双击 `Install.cmd`。它会在本地编译，默认只处理检测到的客户端，在开始菜单添加 **Rift Themes**。首次安装还会创建当前用户的登录启动快捷方式。
 3. 用原来的图标打开应用。Codex 进入新会话后显示龙娘。DSH 的插画位于新会话标题上方。Antigravity 需要在 **设置 → 外观 → 深色主题 → 预设** 选择 **Rift · 星轨**。
 
-左键单击托盘图标或运行 `Preview.cmd` 打开预览，右键可逐个重播、固定小龙娘、暂停 Windows 动效或关闭登录启动。退出预览窗口后托盘仍在运行。
+左键单击托盘图标或运行 `Preview.cmd` 打开预览，右键可逐个重播、固定角色、暂停 Windows 动效或关闭登录启动。退出预览窗口后托盘仍在运行。
 
 **还原**　先在 Antigravity 选择其他预设，再运行解压目录的 `Uninstall.cmd`，重新打开客户端。卸载器只移除本包管理的文件与启用项，遇到手动改动会保留相应设置。请保留解压目录，或重新下载同版本源码执行卸载。
 
@@ -48,7 +69,7 @@ Install.cmd --codex --dsh --no-startup
 ## 工作方式与限制
 
 - **Windows 特效** 使用无焦点、鼠标可穿透的透明窗口。新窗口进入前台或从最小化恢复时触发。普通窗口切换不会反复播放。开场覆盖原生加载画面，冷启动较慢时仍可能短暂看到原加载图标。启用系统高对比度或关闭系统动画会限制动效。
-- **Codex** 只调整 `config.toml` 中的深色外观选项。主页插画依靠输入区的位置判断可用空间。窄窗口、浮层、输入区移到页面底部或控件不可用时会收起。可在托盘菜单选择「固定小龙娘到 Codex 右上角」。该模式也会在对话页显示。
+- **Codex** 通过 `config.toml` 中的 `appearanceTheme` 和 `appearanceLightChromeTheme` 使用浅色外观。雪白底色 `#F3FAFF`、深蓝文字 `#142F50` 和强调色 `#1476CE` 作用于整个客户端。升级会保留 1.0 的深色方案和还原记录。装扮面板只改变新对话输入区上方的插画和特效，撕裂开场保持独立。插画依靠输入区的位置判断可用空间。窄窗口、菜单浮层、输入区靠近底部或控件不可用时会收起。托盘菜单的「把角色固定在 Codex 右上角」可在对话页继续显示角色。重新应用主页方案会退出固定模式。
 - **DSH** 使用 desktop 配置中的客户端插件 `dsh-rift-tide` 和带标记的 `cordis.patch.yml` 条目。保留已有插件。若升级后宿主改变页面结构，主页定位可能需要适配。
 - **Antigravity** 使用[主题插件](https://antigravity.google/docs/themes/)的配色、语法高亮与 SVG 壁纸。安装路径为 `~/.gemini/config/plugins/rift-orbit`。若预设没有出现，完整退出并重新启动 Antigravity。
 - **本地数据** 存放在 `%LOCALAPPDATA%\RiftThemes`。程序检查前台进程、窗口尺寸、控件几何信息与指针位置，不读取对话正文、键盘输入或屏幕图像。主题不修改应用安装包，不注入进程，不监听调试端口，也不向外发送数据。
@@ -65,10 +86,12 @@ Install.cmd --codex --dsh --no-startup
 
 - `Build.cmd` 在 `build` 下生成 `RiftThemes.exe`，不会写入客户端设置。
 - `Test.cmd` 编译并在独立临时目录测试安装、升级、还原、不同显示缩放和动画帧。若系统有 Node.js，还会检查组装后的 DSH 模块语法。
+- `tools\StudioPreview.cmd` 从正式控件导出 `docs/studio.png` 和 `build/snowday.png`。传入 `ffmpeg` 或其完整路径会额外生成 13 秒的 `build/studio.mp4`，只使用内置方案。
 - 修改星轨源模板后执行 `node tools/build-sky.mjs`，生成随仓库分发的 `antigravity/assets/home.svg`。
 - `tools\Render.cmd` 生成封面。在 PATH 中有 FFmpeg 时，`tools\Render.cmd ffmpeg` 还会生成 `build\preview.mp4`。运行下方命令可由视频生成 README 动图。
 
 ```bat
+ffmpeg -y -i build/studio.mp4 -vf "fps=12,scale=832:572:flags=lanczos" -loop 0 -c:v libwebp_anim -q:v 78 -compression_level 4 -an docs/studio.webp
 ffmpeg -y -i build/preview.mp4 -vf "fps=12,scale=640:360:flags=lanczos" -loop 0 -c:v libwebp_anim -q:v 71 -compression_level 4 -an docs/motion.webp
 ```
 

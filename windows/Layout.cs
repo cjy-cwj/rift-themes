@@ -111,11 +111,20 @@ namespace Rift {
             double center=Editor.Left+Editor.Width*.5;
             if(center<w*.30 || center>w*.82)return;
             double gutter=Math.Max(0,2*center-w);
-            double width=Math.Min(w-gutter,Math.Min(1.85*Editor.Width,1536*Dpi));
+            // A viewport on the right shifts the editor left of the window's
+            // centre. In a split layout use the known input lane, not a guessed
+            // sidebar width. A full-width page gets the panoramic composition.
+            bool split=center<w*.484 || (Editor.Width<545*Dpi&&w>2*Editor.Width);
+            double span=split?Editor.Width+26*Dpi:Math.Min(1.92*Editor.Width,1536*Dpi);
+            double width=Math.Min(w-gutter,span);
             double left=Math.Max(gutter,center-width/2), right=Math.Min(w,center+width/2);
             double top=52*Dpi;
             double bottom=Editor.Top-Math.Max(78*Dpi,Math.Min(112*Dpi,h*.11));
-            if(bottom-top<66*Dpi || right-left<360*Dpi) return;
+            if(bottom-top<66*Dpi || right-left<320*Dpi) return;
+            // Ultra-short headers trade width for height to keep the centre
+            // illustration, reflections and both side landmarks readable.
+            double inset=Math.Max(0,(right-left-5.75*(bottom-top))*.5);
+            left+=inset;right-=inset;
             Band=new Rect(left,top,right-left,bottom-top);
             Home=true;
         }

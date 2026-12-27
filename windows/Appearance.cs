@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Rift {
     internal sealed partial class Package {
-        static readonly string[] Fields={"appearanceTheme","appearanceDarkChromeTheme"};
+        static readonly string[] Fields={"appearanceTheme","appearanceLightChromeTheme"};
         static Match Desktop(string raw) {
             return Regex.Match(raw,@"(?m)^[ \t]*\[[ \t]*desktop[ \t]*\][ \t]*(?:#[^\r\n]*)?\r?$");
         }
@@ -24,14 +24,14 @@ namespace Rift {
         public void Frost() {
             NoLink(Codex);
             string original=Read(CodexFile),s=original,nl=Eol(s);
-            var expanded=ChromeTables.Parse(s);
+            var expanded=ChromeTables.Parse(s,true);
             if(expanded!=null)s=expanded.Rest;
             bool created=!Desktop(s).Success;
             if(created) {
                 if(s.Length>0&&!s.EndsWith("\n"))s+=nl;
                 s+="[desktop]"+nl;
             }
-            if(Regex.IsMatch(s,@"(?m)^\s*\[desktop\.appearance(DarkChromeTheme|Theme)\b"))
+            if(Regex.IsMatch(s,@"(?m)^\s*\[desktop\.appearance(LightChromeTheme|Theme)\b"))
                 throw new IOException("外观使用多行 TOML 表，保留原表。");
             int a,b;
             string section=Body(s,out a,out b);
@@ -43,24 +43,37 @@ namespace Rift {
             }
             string fonts="fonts = { code = \"\", ui = \"\" }";
             if(expanded!=null) {
-                if(previous[1].Length>0)throw new IOException("发现两组深色外观，未覆盖。");
+                if(previous[1].Length>0)throw new IOException("发现两组浅色外观，未覆盖。");
                 fonts=expanded.Fonts;
             }else if(previous[1].Length>0){
-                if(!Regex.IsMatch(previous[1],@"=\s*\{.*\}\s*(#.*)?$"))throw new IOException("无法安全合并已有深色主题");
+                if(!Regex.IsMatch(previous[1],@"=\s*\{.*\}\s*(#.*)?$"))throw new IOException("无法安全合并已有浅色主题");
                 var font=Regex.Match(previous[1],@"\bfonts\s*=\s*\{(?:[^{}]|\{[^{}]*\})*\}");
                 if(font.Success)fonts=font.Value;
             }
             string[] active={
-                "appearanceTheme = \"dark\"",
-                "appearanceDarkChromeTheme = { accent = \"#78DFFF\", accentSource = \"custom\", contrast = 60, "+fonts+
-                ", ink = \"#E5F4FF\", opaqueWindows = true, semanticColors = { diffAdded = \"#64E7C4\", diffRemoved = \"#FF8BAA\", skill = \"#AEADFF\" }, surface = \"#081326\" }"
+                "appearanceTheme = \"light\"",
+                "appearanceLightChromeTheme = { accent = \"#1476CE\", accentSource = \"custom\", contrast = 45, "+fonts+
+                ", ink = \"#142F50\", opaqueWindows = true, semanticColors = { diffAdded = \"#067965\", diffRemoved = \"#BD3959\", skill = \"#5157B8\" }, surface = \"#F3FAFF\" }"
             };
-            string state=Path.Combine(State,"codex.txt");
+            // The 1.0 dark palette has its own restore record. Leave it and its
+            // fonts intact when selecting the new snow-white light palette.
+            string state=Path.Combine(State,"codex-light.txt");
             if(File.Exists(state)) {
-                var stored=Read(state).Split('\n');
-                if(stored.Length==5 && previous[0]==stored[3] &&
-                    (expanded!=null?expanded.Matches(stored[4]):previous[1]==stored[4]||previous[1]==active[1]))return;
-                throw new IOException("安装后外观已手动变动，保留当前设置。");
+                string data=Read(state);
+                var stored=data.Split('\n');
+                if(stored.Length!=5||previous[0]!=stored[3]||
+                    !(expanded!=null?expanded.Matches(stored[4]):previous[1]==stored[4]||previous[1]==active[1]))
+                    throw new IOException("安装后外观已手动变动，保留当前设置。");
+                // Normalize the previous light preset only when our exact inline
+                // colour row is still present. Never rewrite a user's other settings.
+                if(expanded==null&&stored[4]==active[1].Replace("contrast = 45,","contrast = 60,")){
+                    string normalized=Field(Fields[1]).Replace(section,m=>active[1]+(m.Value.EndsWith("\r")?"\r":""));
+                    stored[4]=active[1];
+                    WriteUnchanged(state,data,string.Join("\n",stored));
+                    try {WriteUnchanged(CodexFile,original,s.Substring(0,a)+normalized+s.Substring(b));}
+                    catch {Write(state,data);throw;}
+                }
+                return;
             }
             string prefix="";
             for(int i=0;i<2;i++) {
@@ -79,28 +92,37 @@ namespace Rift {
             catch{File.Delete(state);throw;}
         }
         public void RestoreFrost() {
-            string state=Path.Combine(State,"codex.txt");
-            if(!File.Exists(state))return;
+            bool keepMode=RestorePalette(true,false);
+            RestorePalette(false,keepMode);
+        }
+        bool RestorePalette(bool light,bool keepMode) {
+            string[] fields=light?Fields:new[]{"appearanceTheme","appearanceDarkChromeTheme"};
+            string state=Path.Combine(State,light?"codex-light.txt":"codex.txt");
+            if(!File.Exists(state))return false;
             var rows=Read(state).Split('\n');
             if(rows.Length!=5 || rows[0].Length!=4)throw new IOException("本地外观备份格式无效");
-            if(!File.Exists(CodexFile)){Notes.Add("Codex 原配置已移除，未重建。");return;}
+            if(!File.Exists(CodexFile)){Notes.Add("Codex 原配置已移除，未重建。");return true;}
             string original=Read(CodexFile),raw=original,nl=Eol(raw);
-            var expanded=ChromeTables.Parse(raw);
+            var expanded=ChromeTables.Parse(raw,light);
             bool owns=expanded!=null&&expanded.Matches(rows[4]);
             if(owns)raw=expanded.Rest;
             bool tables=ChromeTables.IsSaved(rows[2]), restoreTables=false;
             int a,b;
             string section=Body(raw,out a,out b);
             if(owns){
-                if(Field(Fields[1]).IsMatch(section))throw new IOException("发现两组深色外观，未覆盖。");
+                if(Field(fields[1]).IsMatch(section))throw new IOException("发现两组外观，未覆盖。");
                 if(tables)restoreTables=true;
                 else if(rows[2].Length>0)section=rows[2]+nl+section;
-            }else if(expanded!=null)Notes.Add("已保留手动修改的深色主题。");
+            }else if(expanded!=null)Notes.Add("已保留手动修改的主题。");
             for(int i=0;i<2;i++){
+                if(i==0&&keepMode)continue;
                 if(i==1&&expanded!=null)continue;
-                var find=Field(Fields[i]);var m=find.Match(section);
+                var find=Field(fields[i]);var m=find.Match(section);
                 if(!m.Success)continue;
-                if(ValueLine(m.Value)!=rows[3+i]){Notes.Add("已保留安装后改动的 "+Fields[i]);continue;}
+                if(ValueLine(m.Value)!=rows[3+i]){
+                    if(i==0)keepMode=true;
+                    Notes.Add("已保留安装后改动的 "+fields[i]);continue;
+                }
                 if(i==1&&tables)restoreTables=true;
                 if(rows[1+i].Length>0&&!(i==1&&tables))section=section.Remove(m.Index,rows[3+i].Length).Insert(m.Index,rows[1+i]);
                 else {
@@ -117,7 +139,7 @@ namespace Rift {
                 result=result.Substring(0,result.Length-nl.Length);
             }
             if(restoreTables) {
-                string old=ChromeTables.ReadSaved(rows[2]);
+                string old=ChromeTables.ReadSaved(rows[2],light);
                 int at=Desktop(result).Success?0:result.Length;
                 if(Desktop(result).Success){int start;Body(result,out start,out at);}
                 string before=result.Substring(0,at);
@@ -128,6 +150,7 @@ namespace Rift {
             if(result==""&&rows[0][2]=='0'&&Read(CodexFile)==original)File.Delete(CodexFile);
             else WriteUnchanged(CodexFile,original,result);
             File.Delete(state);
+            return keepMode;
         }
     }
 }
