@@ -36,8 +36,8 @@ namespace Rift {
             };
             editor.Click("Replay",delegate{began=time.Elapsed.TotalSeconds;Tick();});
             editor.Click("FrostTab",delegate{owner.Preview(Host.Frost,false);});
-            editor.Click("TideTab",delegate{owner.Preview(Host.Tide,true);});
-            editor.Click("OrbitTab",delegate{owner.Preview(Host.Orbit,true);});
+            editor.Click("TideTab",delegate{owner.Preview(Host.Tide,false);});
+            editor.Click("OrbitTab",delegate{owner.Preview(Host.Orbit,false);});
             Toggle("Intro",delegate(bool on){owner.Opening=on;});
             Toggle("Enabled",delegate(bool on){owner.Home=on;if(!on)owner.Pinned=false;});
             Toggle("Pin",delegate(bool on){owner.Pinned=on;if(on)owner.Home=true;});

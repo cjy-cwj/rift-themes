@@ -4,7 +4,7 @@
 
 **[下载 Windows 版](https://github.com/cjy-cwj/rift-themes/archive/refs/heads/main.zip)**　·　[装扮 Codex 主页](#codex-主页装扮)　·　[看三款开场](docs/motion.webp)　·　[安装与还原](#安装与还原)　·　[开发说明](#开发说明)
 
-给 Codex、DeepSeek Harness 和 Antigravity 做的三款非官方 Windows 桌面主题。开场持续约 1.88 秒，直接从原来的应用图标启动即可。进入会话后，主视觉会让出阅读区。
+给 Codex、DeepSeek Harness 和 Antigravity 做的三款非官方 Windows 桌面主题。直接用原来的图标启动应用，约 1.88 秒的开场在每次新启动时最多自动播放一次。进入会话后，主视觉会让出阅读区。
 
 | 客户端 | 主页 | 开场 |
 | --- | --- | --- |
@@ -51,6 +51,8 @@
 
 左键单击托盘图标或运行 `Preview.cmd` 打开预览，右键可逐个重播、固定角色、暂停 Windows 动效或关闭登录启动。退出预览窗口后托盘仍在运行。
 
+**从 1.0 / 1.1 更新开场**　下载新版并解压，在解压目录运行 `Install.cmd --runtime-only`。它会更新共用的 Windows 特效程序，保留三款客户端的配置、已导入的图片、动效选项和登录启动偏好。更新后，已经打开的客户端可以继续使用。
+
 **还原**　先在 Antigravity 选择其他预设，再运行解压目录的 `Uninstall.cmd`，重新打开客户端。卸载器只移除本包管理的文件与启用项，遇到手动改动会保留相应设置。请保留解压目录，或重新下载同版本源码执行卸载。
 
 ### 只安装其中一款
@@ -66,9 +68,16 @@ Install.cmd --codex --dsh --no-startup
 
 `--no-startup` 关闭登录启动，`--startup` 重新启用。关闭后，需要先打开 **Rift Themes** 才会有 Windows 开场和 Codex 动态插画。DSH 的插件和 Antigravity 的壁纸独立运行。
 
+## 什么时候会播放开场
+
+- **正常打开应用**　新进程在启动后 15 秒内首次稳定进入前台时，播放一次。完全退出客户端再打开，会有新的开场。关闭窗口后若客户端还留在托盘，重新打开窗口就会直接回到应用。
+- **切换窗口**　最小化还原、切换桌面、打开菜单或同一进程新建窗口都不会重播。开场中途切走，动画就结束，回来时不会接着播。
+- **登录和恢复**　登录自启的前 12 秒内启动的客户端保持静默，即使是这段时间内手动打开的也一样。启动特效程序之前已经运行的客户端、休眠期间恢复的窗口都不会补播。
+- **手动控制**　在偏好设置里关闭「应用启动时播放一次」即可单独停用自动开场。打开面板、切换三个主题标签只显示预览。点「重播」可在面板里单独观看。
+
 ## 工作方式与限制
 
-- **Windows 特效** 使用无焦点、鼠标可穿透的透明窗口。新窗口进入前台或从最小化恢复时触发。普通窗口切换不会反复播放。开场覆盖原生加载画面，冷启动较慢时仍可能短暂看到原加载图标。启用系统高对比度或关闭系统动画会限制动效。
+- **Windows 特效** 使用无焦点、鼠标可穿透的透明窗口。按客户端、进程号和进程启动时间识别一次启动，只在目标窗口处于前台时显示。开场覆盖原生加载画面，冷启动较慢时仍可能短暂看到原加载图标。启用系统高对比度或关闭系统动画会限制动效。
 - **Codex** 通过 `config.toml` 中的 `appearanceTheme` 和 `appearanceLightChromeTheme` 使用浅色外观。雪白底色 `#F3FAFF`、深蓝文字 `#142F50` 和强调色 `#1476CE` 作用于整个客户端。升级会保留 1.0 的深色方案和还原记录。装扮面板只改变新对话输入区上方的插画和特效，撕裂开场保持独立。插画依靠输入区的位置判断可用空间。窄窗口、菜单浮层、输入区靠近底部或控件不可用时会收起。托盘菜单的「把角色固定在 Codex 右上角」可在对话页继续显示角色。重新应用主页方案会退出固定模式。
 - **DSH** 使用 desktop 配置中的客户端插件 `dsh-rift-tide` 和带标记的 `cordis.patch.yml` 条目。保留已有插件。若升级后宿主改变页面结构，主页定位可能需要适配。
 - **Antigravity** 使用[主题插件](https://antigravity.google/docs/themes/)的配色、语法高亮与 SVG 壁纸。安装路径为 `~/.gemini/config/plugins/rift-orbit`。若预设没有出现，完整退出并重新启动 Antigravity。
@@ -85,7 +94,7 @@ Install.cmd --codex --dsh --no-startup
 | [tests](tests) · [tools](tools) | 隔离安装测试、渲染断言与预览导出工具 |
 
 - `Build.cmd` 在 `build` 下生成 `RiftThemes.exe`，不会写入客户端设置。
-- `Test.cmd` 编译并在独立临时目录测试安装、升级、还原、不同显示缩放和动画帧。若系统有 Node.js，还会检查组装后的 DSH 模块语法。
+- `Test.cmd` 编译并在独立临时目录测试安装、升级、还原、开场触发与取消、不同显示缩放和动画帧。若系统有 Node.js，还会检查组装后的 DSH 模块语法。
 - `tools\StudioPreview.cmd` 从正式控件导出 `docs/studio.png` 和 `build/snowday.png`。传入 `ffmpeg` 或其完整路径会额外生成 13 秒的 `build/studio.mp4`，只使用内置方案。
 - 修改星轨源模板后执行 `node tools/build-sky.mjs`，生成随仓库分发的 `antigravity/assets/home.svg`。
 - `tools\Render.cmd` 生成封面。在 PATH 中有 FFmpeg 时，`tools\Render.cmd ffmpeg` 还会生成 `build\preview.mp4`。运行下方命令可由视频生成 README 动图。
@@ -95,4 +104,4 @@ ffmpeg -y -i build/studio.mp4 -vf "fps=12,scale=832:572:flags=lanczos" -loop 0 -
 ffmpeg -y -i build/preview.mp4 -vf "fps=12,scale=640:360:flags=lanczos" -loop 0 -c:v libwebp_anim -q:v 71 -compression_level 4 -an docs/motion.webp
 ```
 
-开发时如需诊断，先退出托盘程序，再启动已安装的 `RiftThemes.exe --tray --diagnostics`。统计写入同一用户的 `%LOCALAPPDATA%\RiftThemes\opening.log`，包括时间、目标程序类型、进程号、窗口尺寸、可见采样和绘制帧数。普通启动默认不记录。详见[实测说明](docs/verification.md)。
+开发时如需诊断，先退出托盘程序，再启动已安装的 `RiftThemes.exe --tray --diagnostics`。统计写入同一用户的 `%LOCALAPPDATA%\RiftThemes\opening.log`，包括时间、目标程序类型、进程号、播放或跳过原因、窗口尺寸、可见采样和绘制帧数。普通启动默认不记录。详见[实测说明](docs/verification.md)。

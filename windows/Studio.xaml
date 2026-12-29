@@ -224,7 +224,7 @@
           <Border Style="{StaticResource Card}" Width="248" BorderBrush="#B0D4F4">
             <StackPanel>
               <TextBlock Style="{StaticResource Head}" Text="偏好设置" Margin="0,0,0,7"/>
-              <CheckBox x:Name="Intro" Content="打开窗口时播放开场"/>
+              <CheckBox x:Name="Intro" Content="应用启动时播放一次" ToolTip="最小化还原、切换窗口或桌面时不会重复播放"/>
               <CheckBox x:Name="Enabled" Content="显示 Codex 主页插画"/>
               <CheckBox x:Name="Pin" Content="右上角固定角色" ToolTip="在对话页也显示角色，隐藏主页场景"/>
               <CheckBox x:Name="Motion" Content="启用 Windows 动效"/>

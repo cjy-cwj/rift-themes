@@ -18,7 +18,7 @@ namespace Rift {
         public Playback(bool diagnostics) {
             if(!diagnostics)return;
             trace=Path.Combine(Companion.Base,"opening.log");
-            try { File.WriteAllText(trace,"Rift Themes 1 / window openings only\n",new UTF8Encoding(false)); }
+            try { File.WriteAllText(trace,"Rift Themes 1.2 / launch decisions and frames\n",new UTF8Encoding(false)); }
             catch(Exception){trace=null;}
         }
         public string Last(Host app) {return last[(int)app];}
@@ -29,6 +29,9 @@ namespace Rift {
                 if(File.Exists(trace)&&new FileInfo(trace).Length>16384)File.WriteAllText(trace,line);
                 else File.AppendAllText(trace,line);
             }catch(Exception){}
+        }
+        public void Focus(AppRun run,string reason) {
+            if(trace!=null)Trace("foreground="+run.App+" pid="+run.Pid+" decision="+reason);
         }
         public void Start(Host app,IntPtr h) {
             host=app;target=h;

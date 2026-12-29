@@ -12,13 +12,23 @@ namespace Rift {
     // All measurements are physical client pixels. Never request a value, accessible name,
     // text range, document, screenshot or input action from a host application.
     internal enum Host { None = -1, Frost = 0, Tide = 1, Orbit = 2 }
+    // Windows recycles both HWNDs and process IDs. Start time disambiguates two
+    // actual launches, even if one immediately reuses the other's identifiers.
+    internal struct AppRun : IEquatable<AppRun> {
+        internal readonly Host App;
+        internal readonly int Pid;
+        internal readonly long BornUtc;
+        internal AppRun(Host app,int pid,long bornUtc){App=app;Pid=pid;BornUtc=bornUtc;}
+        internal bool Valid {get{return Pid>0&&App!=Host.None&&BornUtc>0;}}
+        public bool Equals(AppRun other){return App==other.App&&Pid==other.Pid&&BornUtc==other.BornUtc;}
+        public override bool Equals(object other){return other is AppRun&&Equals((AppRun)other);}
+        public override int GetHashCode(){return ((int)App*397)^Pid^BornUtc.GetHashCode();}
+    }
     internal static class Native {
         [StructLayout(LayoutKind.Sequential)]
         internal struct Box { public int L, T, R, B; }
         [StructLayout(LayoutKind.Sequential)]
         internal struct XY { public int X, Y; }
-        internal delegate bool EnumCallback(IntPtr window, IntPtr state);
-        [DllImport("user32.dll")] public static extern bool EnumWindows(EnumCallback fn, IntPtr arg);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
@@ -48,35 +58,34 @@ namespace Rift {
             if (!GetClientRect(hwnd,out b) || !ClientToScreen(hwnd,ref p)) return Rect.Empty;
             return new Rect(p.X,p.Y,Math.Max(b.R,0),Math.Max(b.B,0));
         }
-        internal static bool JustLaunched(IntPtr hwnd) {
-            int id;
-            GetWindowThreadProcessId(hwnd,out id);
-            try {
-                using(Process p=Process.GetProcessById(id)){
-                    return (DateTime.Now-p.StartTime).TotalSeconds<8;
-                }
-            }catch(Exception){return false;}
+        internal static bool BelongsTo(IntPtr hwnd,int pid) {
+            int actual;
+            return pid>0 && GetWindowThreadProcessId(hwnd,out actual)!=0 && actual==pid;
         }
-        internal static Host Identify(IntPtr hwnd) {
-            if (hwnd==IntPtr.Zero || GetWindow(hwnd,4)!=IntPtr.Zero) return Host.None;
+        internal static AppRun Identify(IntPtr hwnd) {
+            AppRun none=default(AppRun);
+            if (hwnd==IntPtr.Zero || GetWindow(hwnd,4)!=IntPtr.Zero) return none;
             StringBuilder cls = new StringBuilder(128);
-            if(GetClassName(hwnd,cls,128)==0 || !cls.ToString().StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal)) return Host.None;
+            if(GetClassName(hwnd,cls,128)==0 || !cls.ToString().StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal)) return none;
             int id;
-            GetWindowThreadProcessId(hwnd, out id);
+            if(GetWindowThreadProcessId(hwnd,out id)==0||id<=0)return none;
             try {
                 using (Process proc=Process.GetProcessById(id)) {
                     string name=proc.ProcessName.ToLowerInvariant();
-                    if(name=="deepseek harness") return Host.Tide;
-                    if(name=="antigravity") return Host.Orbit;
-                    if(name=="codex" || name=="chatgpt") {
+                    Host app;
+                    if(name=="deepseek harness")app=Host.Tide;
+                    else if(name=="antigravity")app=Host.Orbit;
+                    else if(name=="codex" || name=="chatgpt") {
                         string path=proc.MainModule.FileName;
-                        if (name=="chatgpt" && path.IndexOf(@"\OpenAI.Codex_",StringComparison.OrdinalIgnoreCase)<0) return Host.None;
-                        if (path.EndsWith(@"\resources\codex.exe",StringComparison.OrdinalIgnoreCase)) return Host.None;
-                        return Host.Frost;
-                    }
+                        if (name=="chatgpt" && path.IndexOf(@"\OpenAI.Codex_",StringComparison.OrdinalIgnoreCase)<0) return none;
+                        if (path.EndsWith(@"\resources\codex.exe",StringComparison.OrdinalIgnoreCase)) return none;
+                        app=Host.Frost;
+                    } else return none;
+                    long birth=proc.StartTime.ToUniversalTime().Ticks;
+                    if(BelongsTo(hwnd,id))return new AppRun(app,id,birth);
                 }
             } catch (Exception) { }
-            return Host.None;
+            return none;
         }
     }
 

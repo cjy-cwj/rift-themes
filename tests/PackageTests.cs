@@ -120,6 +120,7 @@ class PackageTests {
             l.Consider(new Rect(-1010+460*dpi,30+412*dpi,724*dpi,43*dpi));l.Place();
             Check(l.Home&&l.Band.Top>=48*dpi&&l.Band.Bottom<l.Editor.Top-65*dpi,"home at scale "+dpi);
         }
+        OpeningTests.Run(Check);
         Frames.Run(source,Check);
         StudioTests.Run(source,dir,Check);
         Console.WriteLine("Passed "+count+" package, layout and rendering assertions");
